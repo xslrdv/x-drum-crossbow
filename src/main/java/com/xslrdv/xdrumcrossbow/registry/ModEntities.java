@@ -18,8 +18,8 @@ public class ModEntities {
         MobCategory.MISC,
         builder -> builder
             .sized(0.5F, 0.5F) // vanilla block collision box
-            .clientTrackingRange(4) // client tracking distance (in chunks)
-            .updateInterval(20) // packet synchronization interval (in ticks)
+            .clientTrackingRange(8) // client tracking distance (in chunks)
+            .updateInterval(5) // packet synchronization interval (in ticks)
     );
 
     public static void register(IEventBus bus) {

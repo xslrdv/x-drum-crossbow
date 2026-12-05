@@ -2,8 +2,10 @@
   "item.xdrumcrossbow.drum_crossbow": "Trommelarmbrust",
   "tooltip.xdrumcrossbow.ammo": "Munition: %s",
   "tooltip.xdrumcrossbow.ammo_type": "Geschosstyp: Pfeile",
-  "tooltip.xdrumcrossbow.range": "Reichweite: 25 Blöcke",
+  "tooltip.xdrumcrossbow.range": "Reichweite: 21 Blöcke",
   "key.xdrumcrossbow.reload": "Trommelarmbrust nachladen",
   "death.attack.drum_crossbow_bolt": "%1$s wurde von einem Bolzen durchbohrt",
-  "death.attack.drum_crossbow_bolt.player": "%1$s wurde von %2$s mit einer Trommelarmbrust niedergeschossen"
+  "death.attack.drum_crossbow_bolt.player": "%1$s wurde von %2$s mit einer Trommelarmbrust niedergeschossen",
+  "enchantment.xdrumcrossbow.extended_drum": "Vergrößerte Trommel",
+  "enchantment.xdrumcrossbow.rapid_fire": "Schnellfeuer"
 }

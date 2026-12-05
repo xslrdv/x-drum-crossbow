@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "com.xslrdv.xdrumcrossbow.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "EnchantmentMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

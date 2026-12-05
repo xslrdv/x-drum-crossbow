@@ -34,7 +34,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 @EventBusSubscriber(modid = XDrumCrossbow.MODID, value = Dist.CLIENT)
 public class ClientEvents {
-    public static final float AIM_FOV_MULTIPLIER = 0.85f;
+    public static final float AIM_FOV_MULTIPLIER = 0.65f;
 
     public static KeyMapping RELOAD_KEY;
 
@@ -54,7 +54,7 @@ public class ClientEvents {
         if (RELOAD_KEY != null) {
             while (RELOAD_KEY.consumeClick()) {
                 if (holding && !mc.player.getCooldowns().isOnCooldown(held)
-                    && DrumCrossbowItem.getAmmo(held) < DrumCrossbowItem.MAX_AMMO) {
+                    && DrumCrossbowItem.getAmmo(held) < DrumCrossbowItem.getMaxAmmo(mc.level, held)) {
                     mc.player.stopUsingItem();
                     ClientPacketDistributor.sendToServer(new ReloadPayload());
                 }

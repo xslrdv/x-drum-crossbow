@@ -14,7 +14,8 @@ A vanilla-friendly **Minecraft** mod for **NeoForge** that lets you upgrade a st
 - **Custom Ammo HUD**
   * Includes a built-in on-screen indicator showing both the remaining arrows loaded in the drum and the total arrows available in your inventory.
 - **Full Enchantment & Repair Support**
-  * Supports all standard vanilla crossbow enchantments (such as *Quick Charge*, *Multishot*, *Piercing*, *Unbreaking*, and *Curse of Vanishing*).
+  * Supports all standard vanilla crossbow enchantments, such as *Quick Charge*, *Piercing* (not stackable with *Multishot*), *Unbreaking*, *Infinity* (not stackable with *Mending*), and *Curse of Vanishing*.
+  * Includes two custom crossbow enchantments - *Extended Drum* (increases magazine capacity from 15 to 30 bolts) and *Rapid Fire* (increases fire rate) - obtainable through an **Enchanting Table** or via **Enchanted Books** on an **Anvil**.
   * Can be fully **repaired** at an anvil using 1–2 *Iron Ingots* (depending on remaining durability) at **zero XP cost**.
 
 ---
@@ -33,8 +34,8 @@ A vanilla-friendly **Minecraft** mod for **NeoForge** that lets you upgrade a st
 
 Since a **Drum Сrossbow** goes through arrows quickly, pair this mod with my other vanilla-friendly mods for a smoother, more logical arrow-crafting progression:
 
-- **🪶 [X Craftable Feather](https://github.com/xslrdv/x-craftable-feather)** - Craft vanilla *Feathers* a balanced, multi-step cycle without needing to farm chickens.
-- **🪨 [X Craft Gunpowder](https://github.com/xslrdv/x-craft-gunpowder)** - Makes obtaining *Gravel* (and *Flint*) much more logical and comfortable in survival gameplay.
+- **🪶 [X Craftable Feather](https://www.curseforge.com/minecraft/mc-mods/x-craftable-feather)** on CurseForge - Craft vanilla *Feathers* a balanced, multi-step cycle without needing to farm chickens.
+- **🪨 [X Craft Gunpowder](https://www.curseforge.com/minecraft/mc-mods/x-craft-gunpowder)** on CurseForge - Makes obtaining *Gravel* (and *Flint*) much more logical and comfortable in survival gameplay.
 
 ---
 

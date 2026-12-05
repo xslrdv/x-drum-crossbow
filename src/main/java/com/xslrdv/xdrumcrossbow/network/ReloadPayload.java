@@ -20,6 +20,6 @@ public record ReloadPayload() implements CustomPacketPayload {
     }
 
     public static void handle(ReloadPayload payload, IPayloadContext ctx) {
-        DrumCrossbowItem.startReload(ctx.player());
+        ctx.enqueueWork(() -> DrumCrossbowItem.startReload(ctx.player()));
     }
 }

@@ -4,13 +4,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.xslrdv.xdrumcrossbow.entity.DrumArrowEntity;
 import com.xslrdv.xdrumcrossbow.registry.ModComponents;
 import com.xslrdv.xdrumcrossbow.registry.ModEntities;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -22,46 +26,44 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.component.UseEffects;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-
-import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
+import com.xslrdv.xdrumcrossbow.XDrumCrossbow;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 
 public class DrumCrossbowItem extends Item {
-    public static final int MAX_AMMO = 10;
-    public static final int FIRE_DELAY = 6;
-    public static final int EMPTY_CLICK_DELAY = 3;
+    public static final int BASE_MAX_AMMO = 15;
+    public static final int EXTENDED_MAX_AMMO = 30;
+    
+    public static final int BASE_FIRE_DELAY = 8;
+    public static final int RAPID_FIRE_DELAY = 6;
+
+    public static final int EMPTY_CLICK_DELAY = 1;
     public static final int RELOAD_TICKS = 30;
 
-    public static final float ARROW_SPEED = 3.75f;
-    public static final float HIP_INACCURACY = 0.5f;
+    public static final float ARROW_SPEED = 3.15f; // Ванильная скорость арбалета (3.15f)
     public static final float AIM_SPEED_MULTIPLIER = 0.7f;
 
-    public static final double HIP_SIDE = 0.35;
-    public static final double HIP_DOWN = 0.25;
-    public static final double HIP_FORWARD = 0.5;
-    public static final double CONVERGE_DISTANCE = 20.0;
+    public static final double HIP_SIDE = 0.15;    // вправо от центра (или влево для левши)
+    public static final double HIP_DOWN = 0.18;    // вниз от уровня глаз
+    public static final double HIP_FORWARD = 0.4; // вперед от лица
 
-    public static final double AIM_DOWN = 0.16;
-    public static final double AIM_FORWARD = 0.45;
+    public static final double AIM_SIDE = 0;    // 0.0 = ровно по центру экрана
+    public static final double AIM_DOWN = 0.18;    // чуть ниже прицела
+    public static final double AIM_FORWARD = 0.4; // вперед от лица
 
     private static final Map<UUID, Long> LAST_SHOT = new HashMap<>();
     private static final Map<UUID, Long> RELOAD_FINISH = new HashMap<>();
@@ -70,10 +72,20 @@ public class DrumCrossbowItem extends Item {
     public DrumCrossbowItem(Properties props) {
         super(props
             .stacksTo(1)
-            .durability(1024) // can shoot 1024 arrow to fully break
+            .durability(1024)
             .enchantable(1)
             .component(DataComponents.USE_EFFECTS, new UseEffects(false, true, AIM_SPEED_MULTIPLIER)));
     }
+
+    public static final ResourceKey<Enchantment> EXTENDED_DRUM = ResourceKey.create(
+        Registries.ENCHANTMENT,
+        Identifier.fromNamespaceAndPath(XDrumCrossbow.MODID, "extended_drum")
+    );
+
+    public static final ResourceKey<Enchantment> RAPID_FIRE = ResourceKey.create(
+        Registries.ENCHANTMENT,
+        Identifier.fromNamespaceAndPath(XDrumCrossbow.MODID, "rapid_fire")
+    );
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
@@ -106,6 +118,14 @@ public class DrumCrossbowItem extends Item {
         return oldStack.is(newStack.getItem());
     }
 
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        if (enchantment.is(Enchantments.INFINITY)) {
+            return true;
+        }
+        return super.supportsEnchantment(stack, enchantment);
+    }
+
     public static boolean isAiming(Player player) {
         return player.isUsingItem() && player.getUseItem().getItem() instanceof DrumCrossbowItem;
     }
@@ -114,11 +134,18 @@ public class DrumCrossbowItem extends Item {
         return stack.getOrDefault(ModComponents.AMMO.get(), 0);
     }
 
-    public static void setAmmo(ItemStack stack, int ammo) {
-        ammo = Mth.clamp(ammo, 0, MAX_AMMO);
+    public static void setAmmo(Level level, ItemStack stack, int ammo) {
+        int max = getMaxAmmo(level, stack);
+        ammo = Mth.clamp(ammo, 0, max);
         stack.set(ModComponents.AMMO.get(), ammo);
         stack.set(DataComponents.CUSTOM_MODEL_DATA,
             new CustomModelData(List.of(), List.of(ammo > 0), List.of(), List.of()));
+    }
+
+    public static boolean hasInfinity(Level level, ItemStack stack) {
+        var enchantmentLookup = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var infinityHolder = enchantmentLookup.getOrThrow(Enchantments.INFINITY);
+        return stack.getEnchantmentLevel(infinityHolder) > 0;
     }
 
     public static void tryShoot(Player player) {
@@ -129,11 +156,11 @@ public class DrumCrossbowItem extends Item {
         Level level = player.level();
         long now = level.getGameTime();
         Long last = LAST_SHOT.get(player.getUUID());
-        if (last != null && now - last < FIRE_DELAY) return;
+        int fireDelay = getFireDelay(level, stack);
+        if (last != null && now - last < fireDelay) return;
 
         int ammo = getAmmo(stack);
         if (ammo <= 0) {
-            // If drum empty, and if has arrom - start reload
             if (player.getAbilities().instabuild || hasArrows(player)) {
                 startReload(player);
                 return;
@@ -153,20 +180,23 @@ public class DrumCrossbowItem extends Item {
             projectileCount = EnchantmentHelper.processProjectileCount(serverLevel, stack, player, 1);
         }
 
-        Vec3 aimTarget = getAimCollisionPoint(player, 128.0); // Point collision camera aim/crosshair
+        boolean infinite = hasInfinity(level, stack);
+        boolean aiming = isAiming(player);
+        float inaccuracy = aiming ? 0.0f : 0.2f;
 
         for (int i = 0; i < projectileCount; i++) {
-            // Our custom arrow
             DrumArrowEntity arrow = new DrumArrowEntity(ModEntities.DRUM_ARROW.get(), level, player, new ItemStack(Items.ARROW), stack);
             float angleOffset = (projectileCount > 1) ? ((i == 1) ? -10f : (i == 2) ? 10f : 0f) : 0f;
 
-            if (isAiming(player)) {
-                shootAimed(player, arrow, aimTarget, angleOffset);
-            } else {
-                shootFromHip(player, arrow, aimTarget, angleOffset);
-            }
+            setSpawnOffset(player, arrow, aiming);
 
-            if (i > 0 || player.getAbilities().instabuild) {
+            // Вычисляем вектор взгляда по углам игрока (включая угол Multishot)
+            Vec3 shootDir = Vec3.directionFromRotation(player.getXRot(), player.getYRot() + angleOffset);
+
+            // Вызываем shoot() напрямую: это задает скорость и разброс, НЕ прибавляя скорость бега игрока
+            arrow.shoot(shootDir.x, shootDir.y, shootDir.z, ARROW_SPEED, inaccuracy);
+
+            if (i > 0 || player.getAbilities().instabuild || infinite) {
                 arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
             }
             level.addFreshEntity(arrow);
@@ -176,13 +206,8 @@ public class DrumCrossbowItem extends Item {
             SoundSource.PLAYERS, 1f, 1f);
 
         int newAmmo = ammo - 1;
-        setAmmo(stack, newAmmo);
+        setAmmo(level, stack, newAmmo);
         stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-
-        // Automatic reload after last shoot and 0 ammo in drum
-        /*if (newAmmo <= 0 && (player.getAbilities().instabuild || hasArrows(player))) {
-            startReload(player);
-        }*/
     }
 
     public static boolean hasArrows(Player player) {
@@ -192,8 +217,6 @@ public class DrumCrossbowItem extends Item {
         }
         return false;
     }
-
-
 
     public static int getReloadTicks(Level level, LivingEntity entity, ItemStack stack) {
         float baseSeconds = RELOAD_TICKS / 20.0f;
@@ -216,7 +239,7 @@ public class DrumCrossbowItem extends Item {
         if (player.getCooldowns().isOnCooldown(stack)) return;
 
         int current = getAmmo(stack);
-        if (current >= MAX_AMMO) return;
+        if (current >= getMaxAmmo(player.level(), stack)) return;
 
         if (!player.getAbilities().instabuild && !hasArrows(player)) {
             player.level().playSound(null, player.blockPosition(),
@@ -259,12 +282,14 @@ public class DrumCrossbowItem extends Item {
         if (!(stack.getItem() instanceof DrumCrossbowItem)) return;
 
         int current = getAmmo(stack);
-        int need = MAX_AMMO - current;
+        int need = getMaxAmmo(player.level(), stack) - current;
         if (need <= 0) return;
 
         int taken = 0;
-        if (player.getAbilities().instabuild) {
-            taken = need;
+        if (player.getAbilities().instabuild || hasInfinity(player.level(), stack)) {
+            if (player.getAbilities().instabuild || hasArrows(player)) {
+                taken = need;
+            }
         } else {
             Inventory inv = player.getInventory();
             for (int i = 0; i < inv.getContainerSize() && taken < need; i++) {
@@ -278,7 +303,7 @@ public class DrumCrossbowItem extends Item {
         }
 
         if (taken > 0) {
-            setAmmo(stack, current + taken);
+            setAmmo(player.level(), stack, current + taken);
             player.level().playSound(null, player.blockPosition(),
                 SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 1f, 1f);
         }
@@ -288,29 +313,6 @@ public class DrumCrossbowItem extends Item {
         LAST_SHOT.remove(uuid);
         RELOAD_FINISH.remove(uuid);
         CURRENT_RELOAD_DURATION.remove(uuid);
-    }
-
-    private static void shootFromHip(Player player, DrumArrowEntity arrow, Vec3 aimTarget, float angleOffset) {
-        Vec3 eye = player.getEyePosition(1.0F);
-        Vec3 look = player.getViewVector(1.0F);
-
-        double yaw = Math.toRadians(player.getYRot() + angleOffset);
-        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-        Vec3 up = right.cross(look);
-        double side = player.getMainArm() == HumanoidArm.LEFT ? -1 : 1;
-
-        Vec3 spawn = eye
-            .add(right.scale(HIP_SIDE * side))
-            .add(up.scale(-HIP_DOWN))
-            .add(look.scale(HIP_FORWARD));
-
-        Vec3 shootDir = aimTarget.subtract(spawn).normalize();
-        if (angleOffset != 0f) {
-            shootDir = shootDir.yRot((float) Math.toRadians(-angleOffset));
-        }
-
-        arrow.setPos(spawn.x, spawn.y, spawn.z);
-        arrow.shoot(shootDir.x, shootDir.y, shootDir.z, ARROW_SPEED, HIP_INACCURACY);
     }
 
     @Override
@@ -325,56 +327,51 @@ public class DrumCrossbowItem extends Item {
             .withStyle(ChatFormatting.WHITE));
     }
 
-
-    private static Vec3 getAimCollisionPoint(Player player, double maxRange) {
+    private static void setSpawnOffset(Player player, DrumArrowEntity arrow, boolean aiming) {
         Vec3 eye = player.getEyePosition(1.0F);
-        Vec3 look = player.getViewVector(1.0F);
-        Vec3 end = eye.add(look.scale(maxRange));
+        Vec3 look = player.getViewVector(1.0F).normalize();
 
-        // Check for collision with blocks
-        HitResult blockHit = player.level().clip(new ClipContext(
-            eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player
-        ));
-        Vec3 targetPos = blockHit.getLocation();
-        double closestDistSqr = eye.distanceToSqr(targetPos);
-
-        // Check for collision with entities - Important
-        AABB searchBox = player.getBoundingBox().expandTowards(look.scale(maxRange)).inflate(1.0);
-        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(
-            player.level(), player, eye, targetPos, searchBox,
-            entity -> !entity.isSpectator() && entity.isPickable(), 0.3f
-        );
-        if (entityHit != null && eye.distanceToSqr(entityHit.getLocation()) < closestDistSqr) {
-            targetPos = entityHit.getLocation();
+        Vec3 worldUp = new Vec3(0, 1, 0);
+        Vec3 right = look.cross(worldUp);
+        if (right.lengthSqr() < 1.0E-6) {
+            double yawRad = Math.toRadians(player.getYRot());
+            right = new Vec3(-Math.cos(yawRad), 0, -Math.sin(yawRad));
+        } else {
+            right = right.normalize();
         }
+        Vec3 up = right.cross(look).normalize();
 
-        return targetPos;
-    }
+        double handSign = player.getMainArm() == HumanoidArm.LEFT ? -1.0 : 1.0;
 
-    private static void shootAimed(Player player, DrumArrowEntity arrow, Vec3 aimTarget, float angleOffset) {
-        Vec3 eye = player.getEyePosition(1.0F);
-        Vec3 look = player.getViewVector(1.0F);
-
-        double yaw = Math.toRadians(player.getYRot());
-        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-        Vec3 up = right.cross(look);
+        double sideOffset = aiming ? AIM_SIDE : HIP_SIDE;
+        double downOffset = aiming ? AIM_DOWN : HIP_DOWN;
+        double forwardOffset = aiming ? AIM_FORWARD : HIP_FORWARD;
 
         Vec3 spawn = eye
-            .add(up.scale(-AIM_DOWN))
-            .add(look.scale(AIM_FORWARD));
-
-        // Protection against point-blank shooting, so that the arrow doesn’t fly backward
-        Vec3 target = aimTarget;
-        if (eye.distanceToSqr(target) < 2.25) {
-            target = eye.add(look.scale(2.0));
-        }
-
-        Vec3 shootDir = target.subtract(spawn).normalize();
-        if (angleOffset != 0f) {
-            shootDir = shootDir.yRot((float) Math.toRadians(-angleOffset));
-        }
+            .add(right.scale(sideOffset * handSign))
+            .add(up.scale(-downOffset))
+            .add(look.scale(forwardOffset));
 
         arrow.setPos(spawn.x, spawn.y, spawn.z);
-        arrow.shoot(shootDir.x, shootDir.y, shootDir.z, ARROW_SPEED, 0f);
+    }
+
+    public static int getMaxAmmo(Level level, ItemStack stack) {
+        if (level == null) return BASE_MAX_AMMO;
+        var enchantmentLookup = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var holder = enchantmentLookup.get(EXTENDED_DRUM).orElse(null);
+        if (holder != null && stack.getEnchantmentLevel(holder) > 0) {
+            return EXTENDED_MAX_AMMO;
+        }
+        return BASE_MAX_AMMO;
+    }
+
+    public static int getFireDelay(Level level, ItemStack stack) {
+        if (level == null) return BASE_FIRE_DELAY;
+        var enchantmentLookup = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        var holder = enchantmentLookup.get(RAPID_FIRE).orElse(null);
+        if (holder != null && stack.getEnchantmentLevel(holder) > 0) {
+            return RAPID_FIRE_DELAY;
+        }
+        return BASE_FIRE_DELAY;
     }
 }

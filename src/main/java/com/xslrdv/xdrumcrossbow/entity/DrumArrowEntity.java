@@ -80,7 +80,6 @@ public class DrumArrowEntity extends Arrow {
         Entity target = result.getEntity();
         byte pierceLevel = this.getBoltPierceLevel();
 
-        // On client remove visual pullback (only if pierce limit is reached)
         if (this.level().isClientSide()) {
             if (target instanceof LivingEntity living && living.isAlive()) {
                 this.piercedEntities.add(target.getId());
@@ -95,10 +94,8 @@ public class DrumArrowEntity extends Arrow {
             float speed = (float) this.getDeltaMovement().length();
             int damage = Mth.ceil(Mth.clamp((double) speed * this.boltBaseDamage, 0.0, 2.147483647E9));
 
-            if (this.isCritArrow()) {
-                long critBonus = this.random.nextInt(damage / 2 + 2);
-                damage = (int) Math.min(critBonus + (long) damage, 2147483647L);
-            }
+            long critBonus = this.random.nextInt(damage / 2 + 2);
+            damage = (int) Math.min(critBonus + (long) damage, 2147483647L);
 
             Entity owner = this.getOwner();
             DamageSource damageSource = this.damageSources().source(
@@ -136,9 +133,11 @@ public class DrumArrowEntity extends Arrow {
         }
     }
 
-    // Gravity (vanilla 0.5f)
     @Override
     protected double getDefaultGravity() {
-        return 0.025;
+        if (this.tickCount <= 7) {
+            return 0.0;
+        }
+        return super.getDefaultGravity(); // в ванили это 0.05
     }
 }

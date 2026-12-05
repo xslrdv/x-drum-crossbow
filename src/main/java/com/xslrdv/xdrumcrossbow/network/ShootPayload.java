@@ -20,6 +20,6 @@ public record ShootPayload() implements CustomPacketPayload {
     }
 
     public static void handle(ShootPayload payload, IPayloadContext ctx) {
-        DrumCrossbowItem.tryShoot(ctx.player());
+        ctx.enqueueWork(() -> DrumCrossbowItem.tryShoot(ctx.player()));
     }
 }

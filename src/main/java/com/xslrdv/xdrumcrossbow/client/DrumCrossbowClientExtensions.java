@@ -17,6 +17,15 @@ import org.joml.Matrix4f;
 
 public class DrumCrossbowClientExtensions implements IClientItemExtensions {
 
+    // Настройки положения в руке
+    private static final float HIP_X = 0.3f;   // Ваниль = 0.56f. Меньше = ближе к центру
+    private static final float HIP_Y = -0.52f;
+    private static final float HIP_Z = -0.72f;
+
+    private static final float AIM_X = 0.56f;
+    private static final float AIM_Y = -0.46f;
+    private static final float AIM_Z = -0.65f;
+
     @Override
     public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
         if (entity instanceof Player player && player.getCooldowns().isOnCooldown(stack)) {
@@ -29,10 +38,22 @@ public class DrumCrossbowClientExtensions implements IClientItemExtensions {
     public boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerState, HumanoidArm arm,
                                            ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
-
-        poseStack.translate(side * 0.56f, -0.52f + equipProcess * -0.6f, -0.72f);
-
         LocalPlayer player = Minecraft.getInstance().player;
+
+        boolean aiming = player != null && DrumCrossbowItem.isAiming(player);
+
+        float baseX = aiming ? AIM_X : HIP_X;
+        float baseY = aiming ? AIM_Y : HIP_Y;
+        float baseZ = aiming ? AIM_Z : HIP_Z;
+
+        poseStack.translate(side * baseX, baseY + equipProcess * -0.6f, baseZ);
+
+        // Наклон модели влево на 15° (в обычном режиме; при прицеливании можно уменьшить или убрать)
+        float tiltDeg = aiming ? 0f : 8f;
+        float yawDeg = aiming ? 0f : 5f;
+
+        poseStack.mulPose(new Matrix4f().rotationZ((float) Math.toRadians(side * tiltDeg)));
+        poseStack.mulPose(new Matrix4f().rotationY((float) Math.toRadians(side * yawDeg)));
 
         if (player != null && player.getCooldowns().isOnCooldown(stack)) {
             float cd = player.getCooldowns().getCooldownPercent(stack, partialTick);
@@ -53,11 +74,10 @@ public class DrumCrossbowClientExtensions implements IClientItemExtensions {
         }
 
         float k = ClientRecoil.get(partialTick);
-        if (k > 0f) {
-            boolean aim = DrumCrossbowItem.isAiming(player);
-            float back = aim ? ClientRecoil.AIM_BACK : ClientRecoil.HIP_BACK;
-            float up = aim ? ClientRecoil.AIM_UP : ClientRecoil.HIP_UP;
-            float pitch = aim ? ClientRecoil.AIM_PITCH : ClientRecoil.HIP_PITCH;
+        if (k > 0f && player != null) {
+            float back = aiming ? ClientRecoil.AIM_BACK : ClientRecoil.HIP_BACK;
+            float up = aiming ? ClientRecoil.AIM_UP : ClientRecoil.HIP_UP;
+            float pitch = aiming ? ClientRecoil.AIM_PITCH : ClientRecoil.HIP_PITCH;
 
             poseStack.translate(0f, up * k, back * k);
             poseStack.mulPose(new Matrix4f().rotationX((float) Math.toRadians(pitch * k)));
