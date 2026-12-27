@@ -18,7 +18,7 @@ public abstract class EnchantmentMixin {
     @Inject(method = "isPrimaryItem", at = @At("HEAD"), cancellable = true)
     private void allowInfinityPrimary(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (stack.getItem() instanceof DrumCrossbowItem) {
-            // Проверяем ключ перевода зачарования (у ванильной Бесконечности он "enchantment.minecraft.infinity")
+            // Check the enchantment translation key (for the vanilla Infinity enchantment, it is "enchantment.minecraft.infinity")
             if (this.description().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc
                     && "enchantment.minecraft.infinity".equals(tc.getKey())) {
                 cir.setReturnValue(true);

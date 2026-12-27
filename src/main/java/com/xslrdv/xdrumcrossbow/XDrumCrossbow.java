@@ -1,5 +1,5 @@
 /*
- * X Drum Crossbow - Vanilla-friendly and balanced automatic Drum Crossbow with an arrow magazine, and instant firing with no draw delay.
+ * X Drum Crossbow - Adds a vanilla-friendly and balanced automatic Drum Crossbow with an arrow magazine, and instant firing with no draw delay.
  * Copyright (C) 2026 xslrdv
  *
  * This program is free software: you can redistribute it and/or modify

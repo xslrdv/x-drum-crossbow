@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.151'
     id 'idea'
 }
 
@@ -10,7 +10,8 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 tasks.named('jar', Jar).configure {
-    archiveFileName = "${mod_id}-${mod_version}-mc${minecraft_version}-neoforge.jar"
+    archiveBaseName = "${mod_id}"
+    archiveVersion = "${mod_version}-mc${minecraft_version}-neoforge"
 }
 
 version = mod_version
@@ -28,7 +29,6 @@ repositories {
 base {
     archivesName = "${mod_id}-mc${minecraft_version}-neoforge"
 }
-
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 

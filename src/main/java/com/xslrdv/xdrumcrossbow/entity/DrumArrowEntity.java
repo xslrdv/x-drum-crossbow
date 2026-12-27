@@ -92,7 +92,7 @@ public class DrumArrowEntity extends Arrow {
 
         if (this.level() instanceof ServerLevel serverLevel) {
             float speed = (float) this.getDeltaMovement().length();
-            int damage = Mth.ceil(Mth.clamp((double) speed * this.boltBaseDamage, 0.0, 2.147483647E9));
+            int damage = Mth.ceil(Math.clamp((double) speed * this.boltBaseDamage, 0.0, 2.147483647E9));
 
             long critBonus = this.random.nextInt(damage / 2 + 2);
             damage = (int) Math.min(critBonus + (long) damage, 2147483647L);

@@ -18,7 +18,7 @@ import org.joml.Matrix4f;
 public class DrumCrossbowClientExtensions implements IClientItemExtensions {
 
     // Настройки положения в руке
-    private static final float HIP_X = 0.3f;   // Ваниль = 0.56f. Меньше = ближе к центру
+    private static final float HIP_X = 0.3f; // Vanilla = 0.56f, smaller = closer to the center
     private static final float HIP_Y = -0.52f;
     private static final float HIP_Z = -0.72f;
 
@@ -35,8 +35,8 @@ public class DrumCrossbowClientExtensions implements IClientItemExtensions {
     }
 
     @Override
-    public boolean applyForgeHandTransform(PoseStack poseStack, PlayerRenderState playerState, HumanoidArm arm,
-                                           ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
+    public boolean applyCustomHandTransform(PoseStack poseStack, PlayerRenderState playerState, HumanoidArm arm,
+                                            ItemStack stack, float partialTick, float equipProcess, float swingProcess) {
         int side = arm == HumanoidArm.RIGHT ? 1 : -1;
         LocalPlayer player = Minecraft.getInstance().player;
 
@@ -48,7 +48,7 @@ public class DrumCrossbowClientExtensions implements IClientItemExtensions {
 
         poseStack.translate(side * baseX, baseY + equipProcess * -0.6f, baseZ);
 
-        // Наклон модели влево на 15° (в обычном режиме; при прицеливании можно уменьшить или убрать)
+        // Model tilted 15° to the left (in default mode)
         float tiltDeg = aiming ? 0f : 8f;
         float yawDeg = aiming ? 0f : 5f;
 

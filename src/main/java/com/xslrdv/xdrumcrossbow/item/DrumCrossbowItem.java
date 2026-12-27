@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -54,16 +53,16 @@ public class DrumCrossbowItem extends Item {
     public static final int EMPTY_CLICK_DELAY = 1;
     public static final int RELOAD_TICKS = 30;
 
-    public static final float ARROW_SPEED = 3.15f; // Ванильная скорость арбалета (3.15f)
+    public static final float ARROW_SPEED = 3.15f; // Vanilla speed crossbow (3.15f)
     public static final float AIM_SPEED_MULTIPLIER = 0.7f;
 
-    public static final double HIP_SIDE = 0.15;    // вправо от центра (или влево для левши)
-    public static final double HIP_DOWN = 0.18;    // вниз от уровня глаз
-    public static final double HIP_FORWARD = 0.4; // вперед от лица
+    public static final double HIP_SIDE = 0.15; // to the right of the center (or to the left for a left-handed person)
+    public static final double HIP_DOWN = 0.18; // below eye level
+    public static final double HIP_FORWARD = 0.4; // forward from the face
 
-    public static final double AIM_SIDE = 0;    // 0.0 = ровно по центру экрана
-    public static final double AIM_DOWN = 0.18;    // чуть ниже прицела
-    public static final double AIM_FORWARD = 0.4; // вперед от лица
+    public static final double AIM_SIDE = 0; // 0.0 = right in the center of the screen
+    public static final double AIM_DOWN = 0.18; // just below the sight
+    public static final double AIM_FORWARD = 0.4; // forward from the face
 
     private static final Map<UUID, Long> LAST_SHOT = new HashMap<>();
     private static final Map<UUID, Long> RELOAD_FINISH = new HashMap<>();
@@ -136,7 +135,7 @@ public class DrumCrossbowItem extends Item {
 
     public static void setAmmo(Level level, ItemStack stack, int ammo) {
         int max = getMaxAmmo(level, stack);
-        ammo = Mth.clamp(ammo, 0, max);
+        ammo = Math.clamp(ammo, 0, max);
         stack.set(ModComponents.AMMO.get(), ammo);
         stack.set(DataComponents.CUSTOM_MODEL_DATA,
             new CustomModelData(List.of(), List.of(ammo > 0), List.of(), List.of()));
@@ -190,10 +189,10 @@ public class DrumCrossbowItem extends Item {
 
             setSpawnOffset(player, arrow, aiming);
 
-            // Вычисляем вектор взгляда по углам игрока (включая угол Multishot)
+            // Calculate the look vector based on the player's angles (including the Multishot angle)
             Vec3 shootDir = Vec3.directionFromRotation(player.getXRot(), player.getYRot() + angleOffset);
 
-            // Вызываем shoot() напрямую: это задает скорость и разброс, НЕ прибавляя скорость бега игрока
+            // We call shoot() directly: this sets the speed and spread, WITHOUT adding the player's running speed.
             arrow.shoot(shootDir.x, shootDir.y, shootDir.z, ARROW_SPEED, inaccuracy);
 
             if (i > 0 || player.getAbilities().instabuild || infinite) {

@@ -8,16 +8,17 @@ import com.xslrdv.xdrumcrossbow.network.ShootPayload;
 import com.xslrdv.xdrumcrossbow.registry.ModEntities;
 import com.xslrdv.xdrumcrossbow.registry.ModItems;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.TippableArrowRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -25,12 +26,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 @EventBusSubscriber(modid = XDrumCrossbow.MODID, value = Dist.CLIENT)
 public class ClientEvents {
@@ -92,12 +94,14 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
-    public static void onGui(RegisterGuiLayersEvent e) {
-        e.registerAboveAll(Identifier.fromNamespaceAndPath(XDrumCrossbow.MODID, "ammo_hud"),
-            ClientEvents::renderHud);
+    public static void onGui(RegisterHudLayersEvent e) {
+        e.registerAboveAll(
+            Identifier.fromNamespaceAndPath(XDrumCrossbow.MODID, "ammo_hud"),
+            ClientEvents::renderHud
+        );
     }
 
-    private static void renderHud(GuiGraphicsExtractor g, DeltaTracker dt) {
+    private static void renderHud(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
         Player player = mc.player;
         if (player == null) return;
@@ -150,7 +154,12 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
-    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(ModEntities.DRUM_ARROW.get(), TippableArrowRenderer::new);
+    public static void onRegister(RegisterEvent event) {
+        event.register(ClientRegistries.ENTITY_RENDERER, helper -> {
+            helper.register(
+                ModEntities.DRUM_ARROW.getId(),
+                (EntityRendererProvider<Arrow>) TippableArrowRenderer::new
+            );
+        });
     }
 }
